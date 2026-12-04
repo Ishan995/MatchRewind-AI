@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MatchRewind AI — Cricket Fan Catch-Up</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to dashboard</a>
+  <main id="mainContent">
+    <header class="topbar">
+      <div class="brand">
+        <h1>↶ Match<span class="accent">Rewind</span></h1>
+        <small>Miss the moment, not the match.</small>
+      </div>
+      <div class="header-badges">
+        <span class="tag tag-muted" id="libraryBadge">60 IPL Close Chases</span>
+        <span class="tag">● HISTORICAL LIVE-DEMO</span>
+      </div>
+    </header>
+
+    <section class="guide-banner" id="guideBanner" aria-label="Quick start guide">
+      <div class="guide-content">
+        <span class="guide-title">How it works:</span>
+        <span>1) Pick a historical IPL chase (simulating a live broadcast) &amp; press <strong>Play</strong>.</span>
+        <span>2) Click <strong>Mark when I leave</strong> or choose a rewind window.</span>
+        <span>3) Hit <strong>Catch me up</strong>, <strong>30s Quick</strong>, or <strong>Ask the Match</strong>—toggle <strong>Spoiler Shield</strong> to hide scores.</span>
+      </div>
+      <button type="button" id="dismissGuide" class="guide-close" aria-label="Dismiss quick start guide">✕</button>
+    </section>
+
+    <section class="hero" aria-label="Match replay scoreboard">
+      <div class="library-bar">
+        <input id="matchSearch" type="search" placeholder="Search team, venue, or date…" aria-label="Search matches">
+        <select id="seasonFilter" aria-label="Filter by season">
+          <option value="">All seasons</option>
+        </select>
+        <select id="teamFilter" aria-label="Filter by team">
+          <option value="">All teams</option>
+        </select>
+        <select id="matchSelect" aria-label="Select historical IPL match"></select>
+        <span class="match-count" id="matchCount">0 matches</span>
+      </div>
+
+      <div class="label" id="matchMeta">Historical IPL Chase · Simulates live-match catch-up</div>
+
+      <div class="scoreboard-top">
+        <div class="score-wrap">
+          <div class="score" id="score">0/0</div>
+          <div class="muted" id="over">0.0 / 20 overs</div>
+        </div>
+        <div class="target-box">
+          <div class="label">Target</div>
+          <h2 id="target">— runs</h2>
+          <div id="status" class="accent" role="status" aria-live="polite">Chase in progress</div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div><small>Runs needed</small><b id="need">—</b></div>
+        <div><small>Balls left</small><b id="balls">—</b></div>
+        <div><small>Current RR</small><b id="crr">0.00</b></div>
+        <div><small>Required RR</small><b id="rr">—</b></div>
+      </div>
+
+      <div class="bar" aria-hidden="true"><div id="progress"></div></div>
+      <div class="ball-note" id="lastEvent" aria-live="polite">Ready to start historical replay.</div>
+
+      <div class="controls-row" style="margin-top:16px">
+        <button id="play" type="button">▶ Play replay</button>
+        <select id="speedSelect" aria-label="Playback speed">
+          <option value="1" selected>1x speed</option>
+          <option value="2">2x speed</option>
+          <option value="4">4x speed</option>
+        </select>
+        <button id="prev" type="button">Prev ball</button>
+        <button id="step" type="button">Next ball</button>
+        <button id="reset" type="button">Reset</button>
+        <button id="mark" type="button">Mark when I leave</button>
+        <button id="shieldBtn" type="button" class="shield-btn" aria-pressed="false">🛡 Spoiler Shield: OFF</button>
+        <small id="marked"></small>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="col">
+        <section class="panel" aria-label="Personal catch-up summary">
+          <div class="label">Your personal catch-up · AI &amp; rule-based fallback</div>
+          <h2>What did I miss?</h2>
+          <div class="row" id="windows" role="group" aria-label="Rewind time window">
+            <button type="button" data-w="5">~5 min</button>
+            <button type="button" data-w="10">~10 min</button>
+            <button type="button" data-w="20" class="active">~20 min</button>
+            <button type="button" data-w="mark">Since I left</button>
+          </div>
+          <small style="display:block;margin-top:8px">Minute windows are estimated (~45s per legal ball; delivery timestamps are not included in Cricsheet data).</small>
+          <div class="row" style="margin-top:13px">
+            <select id="mode" aria-label="Fan mode">
+              <option value="casual">Casual fan</option>
+              <option value="expert">Cricket expert</option>
+            </select>
+            <button type="button" class="primary" id="generate">✦ Catch me up</button>
+            <button type="button" class="quick-btn" id="quickGenerate">⚡ 30s Quick</button>
+          </div>
+          <div class="recap" id="recap" role="status" aria-live="polite">Choose how long you were away and catch up on the moments that matter.</div>
+          <footer id="source">Rule-based summary · Historical replay (Cricsheet data)</footer>
+        </section>
+
+        <section class="panel" aria-label="Momentum intelligence chart">
+          <div class="row between">
+            <div>
+              <h2 style="margin-bottom:4px">Momentum Intelligence</h2>
+              <small id="pressureBadge">Heuristic pressure: 0.0 / 100 · Not a win probability</small>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart" width="650" height="220" aria-label="Required run rate and momentum trend"></canvas>
+            <div id="chartTooltip" class="chart-tooltip hidden" role="tooltip"></div>
+          </div>
+          <div id="shieldGraphNote" class="shield-box hidden">Momentum graph hidden while Spoiler Shield is active.</div>
+          <small id="momentumDrivers" style="display:block;margin-top:8px">Hover points for ball-by-ball details. Dots mark wickets (red) and boundaries (lime) shifting chase pressure.</small>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="panel" aria-label="Turning points and delivery feed">
+          <h2 id="eventsTitle">Turning points</h2>
+          <small id="eventsSubtitle">Context-aware wickets, sixes, and high-pressure boundaries</small>
+          <div id="events" aria-live="polite"></div>
+        </section>
+
+        <section class="panel ask-panel" aria-label="Ask the Match Q and A">
+          <div class="label">Contextual Q&amp;A · grounded up to current over</div>
+          <h2>Ask the Match</h2>
+          <small>Ask about batters, bowlers, or chase pressure without future spoilers.</small>
+          <div class="chip-row" id="askChips">
+            <button type="button" class="chip" data-q="Who is scoring fastest so far?">Who is scoring fastest?</button>
+            <button type="button" class="chip" data-q="What was the last big turning point?">Last turning point?</button>
+            <button type="button" class="chip" data-q="How is the chase pressure shifting?">Chase pressure?</button>
+          </div>
+          <div class="ask-input-row">
+            <input id="askInput" type="text" placeholder="Ask about players, overs, or pressure…" maxlength="200" aria-label="Ask a question about the match">
+            <button type="button" class="primary" id="askBtn">Ask</button>
+          </div>
+          <div class="recap" id="askAnswer" role="status" aria-live="polite"></div>
+          <footer id="askSource"></footer>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel about-panel" aria-label="About MatchRewind">
+      <div class="label">About MatchRewind AI</div>
+      <p class="about-text">
+        <strong>The fan problem:</strong> Stepping away during a tense T20 chase usually means either getting spoiled by a live score or scrolling through dozens of ball-by-ball lines.
+        <strong>The solution:</strong> MatchRewind pairs Python-calculated cricket context with grounded Gemini AI summaries, Spoiler Shield, and Ask the Match—using historical IPL chases to demonstrate a spoiler-free live-match experience.
+      </p>
+    </section>
+
+    <details class="panel engine-details">
+      <summary>Technical Engine &amp; Dataset Attribution</summary>
+      <p id="engineStatus">Checking Gemini AI configuration…</p>
+      <p>
+        Historical ball-by-ball IPL data sourced from
+        <a href="https://cricsheet.org/" target="_blank" rel="noopener" style="color:#aaf078">Cricsheet</a>
+        under the Open Data Commons Attribution License (ODC-By v1.0). Matches are loaded on demand from local storage.
+      </p>
+    </details>
+
+    <footer>Historical replay mode demonstrating a live-match catch-up experience · Real IPL match data from Cricsheet (https://cricsheet.org/, ODC-By v1.0). AI summaries powered by Gemini with rule-based fallback; future deliveries and final results remain hidden until reached. No betting or fantasy recommendations.</footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
