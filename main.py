@@ -640,7 +640,15 @@ class AskRequest(BaseModel):
     mode: Literal["casual", "expert"] = "casual"
 
 
-app = FastAPI(title="MatchRewind AI")
+app = FastAPI(
+    title="MatchRewind AI",
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+        "operation_spans": False,
+    },
+)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 
